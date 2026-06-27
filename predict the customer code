@@ -1,0 +1,56 @@
+# =====================================================
+# PREDICT FOR A  CUSTOMER
+# =====================================================
+
+feature_cols = joblib.load("feature_cols.pkl")
+
+# -------------------------------------------------------
+# Edit these values for the customer you want to check
+# -------------------------------------------------------
+new_customer = {
+    "Age":                           35,
+    "Tenure":                        24,       # months as customer
+    "Usage Frequency":               15,
+    "Support Calls":                  2,
+    "Payment Delay":                  5,
+    "Total Spend":                 1200.0,
+    "Last Interaction":              10,
+    "Gender":                         1,       # 1=Male, 0=Female
+
+    # Subscription Type: set ONE of these to 1, rest to 0
+    # (Basic is the baseline — if Basic, set both to 0)
+    "Subscription Type_Standard":     0,
+    "Subscription Type_Premium":      1,
+
+    # Contract Length: set ONE of these to 1, rest to 0
+    # (Annual is the baseline — if Annual, set both to 0)
+    "Contract Length_Monthly":        0,
+    "Contract Length_Quarterly":      1,
+}
+# -------------------------------------------------------
+
+# Keep only columns that exist in training data
+new_customer_filtered = {k: v for k, v in new_customer.items() if k in feature_cols}
+
+# Add any missing columns as 0 (safety net)
+for col in feature_cols:
+    if col not in new_customer_filtered:
+        new_customer_filtered[col] = 0
+
+new_df     = pd.DataFrame([new_customer_filtered])[feature_cols]
+new_scaled = scaler.transform(new_df)
+
+prediction  = best_model.predict(new_scaled)[0]
+probability = best_model.predict_proba(new_scaled)[0]
+
+churn_prob    = probability[1] * 100
+no_churn_prob = probability[0] * 100
+
+print("\n" + "="*45)
+print("   CUSTOMER CHURN PREDICTION")
+print("="*45)
+print(f"  Result     : {'⚠️  WILL CHURN' if prediction == 1 else '✅  WILL NOT CHURN'}")
+print(f"  Churn Prob : {churn_prob:.1f}%")
+print(f"  Stay Prob  : {no_churn_prob:.1f}%")
+print("="*45)
+print("\n✅ Done!")
